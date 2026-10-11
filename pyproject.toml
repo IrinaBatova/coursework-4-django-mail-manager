@@ -1,0 +1,20 @@
+[project]
+name = "coursework-4-django-mail-manager"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Irina Batova",email = "BatIr_74_2@mail.ru"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django (>=6.1.2,<7.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false
