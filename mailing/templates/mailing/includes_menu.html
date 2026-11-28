@@ -1,0 +1,48 @@
+{% comment %}
+Навигационная панель Bootstrap:
+navbar-expand-lg — на больших экранах меню развёрнуто в строку, на телефонах сворачивается в кнопку
+navbar-dark bg-primary — белый текст на синем фоне
+{% endcomment %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        {# Логотип-ссылка на главную страницу. #}
+        {# Тег {% url 'mailing:home' %} сам подставит адрес из urls.py по имени маршрута 'home' #}
+        <a class="navbar-brand fw-bold" href="{% url 'mailing:home' %}">MailManager</a>
+
+        {# Кнопка с тремя полосками («бургер»), которая появляется только на узких экранах телефонов #}
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        {# Сворачиваемая часть меню (id="navbarNav" связывает её с кнопкой выше) #}
+        <div class="collapse navbar-collapse" id="navbarNav">
+            {# Список пунктов меню слева (me-auto прижимает его к левому краю) #}
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'mailing:home' %}">Главная</a>
+                </li>
+                <li class="nav-item">
+                    {# Ссылка на маршрут с именем 'mailing_list' из приложения 'mailing' #}
+                    <a class="nav-link" href="{% url 'mailing:mailing_list' %}">Рассылки</a>
+                </li>
+                <li class="nav-item">
+                    {# Ссылка на маршрут с именем 'message_list' #}
+                    <a class="nav-link" href="{% url 'mailing:message_list' %}">Сообщения</a>
+                </li>
+                <li class="nav-item">
+                    {# Ссылка на маршрут с именем 'client_list' #}
+                    <a class="nav-link" href="{% url 'mailing:client_list' %}">Клиенты</a>
+                </li>
+            </ul>
+
+            {# Правая часть меню для отображения информации о текущем пользователе #}
+            <div class="d-flex">
+                {# Переменная user доступна во всех шаблонах Django автоматически #}
+                {% if user.is_authenticated %}
+                    {# Если пользователь вошёл в систему — выводим его email #}
+                    <span class="navbar-text text-white me-3">{{ user.email }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>

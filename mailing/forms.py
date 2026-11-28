@@ -49,7 +49,7 @@ class MessageForm(StyleFormMixin, forms.ModelForm):
 
         # Перечисляем поля модели, которые пользователь будет заполнять на форме. Указываем конкретный список полей
         # вместо '__all__' — это стандарт безопасности, защищает модель от подмены служебных данных через форму
-        fields = ("subject", "body")
+        fields = ("email_subject", "email_body")
 
 
 class MailingForm(StyleFormMixin, forms.ModelForm):

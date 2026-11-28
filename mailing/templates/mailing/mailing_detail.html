@@ -1,0 +1,107 @@
+{% extends 'mailing/base.html' %}
+
+{% block title %}Рассылка #{{ object.pk }} — Детали{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        {# Делаем блок чуть шире (10 колонок из 12), чтобы удобно поместилась таблица попыток отправки #}
+        <div class="col-md-10">
+
+            {# ВЕРХНЯЯ КАРТОЧКА: основные параметры рассылки #}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">Рассылка #{{ object.pk }}</h2>
+                    <a href="{% url 'mailing:mailing_list' %}" class="btn btn-sm btn-outline-secondary">
+                        &larr; Назад к списку
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    {# Делим карточку внутри на две равные половины (по 6 колонок) #}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>Дата и время начала:</strong> {{ object.start_time|date:"d.m.Y H:i" }}</p>
+                            <p class="mb-2"><strong>Дата и время окончания:</strong> {{ object.end_time|date:"d.m.Y H:i" }}</p>
+                            <p class="mb-2"><strong>Периодичность:</strong> {{ object.get_periodicity_display }}</p>
+                            <p class="mb-0"><strong>Статус:</strong> {{ object.get_status_display }}</p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>Сообщение:</strong> {{ object.message.subject }}</p>
+                            {# Считаем количество привязанных получателей методом .count #}
+                            <p class="mb-1"><strong>Получатели ({{ object.recipients.count }}):</strong></p>
+
+                            {# Проходим циклом по всем клиентам из связи ManyToMany (object.recipients.all) #}
+                            <ul class="small text-muted mb-0">
+                                {% for client in object.recipients.all %}
+                                    <li>{{ client.full_name }} ({{ client.email }})</li>
+                                {% empty %}
+                                    {# Специальная ветка empty внутри цикла for сработает, если список получателей пуст #}
+                                    <li>Получатели не выбраны</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                {# Кнопки управления рассылкой #}
+                <div class="card-footer bg-white py-3 d-flex gap-2">
+                    <a href="{% url 'mailing:mailing_update' object.pk %}" class="btn btn-primary">
+                        Редактировать
+                    </a>
+                    <a href="{% url 'mailing:mailing_delete' object.pk %}" class="btn btn-danger">
+                        Удалить
+                    </a>
+                </div>
+            </div>
+
+            {# НИЖНЯЯ КАРТОЧКА: история попыток отправки (связанная модель MailingAttempt) #}
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h3 class="h6 mb-0">История попыток отправки</h3>
+                </div>
+                <div class="card-body">
+                    {% comment %}
+                       Тег with сохраняет длинное обращение к связанным попыткам в короткую переменную attempts.
+                       Если в модели MailingAttempt у поля mailing указан related_name='attempts',
+                       замените object.mailingattempt_set.all на object.attempts.all #}
+                    {% endcomment %}
+                    {% with attempts=object.mailingattempt_set.all %}
+                        {% if attempts %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Дата и время</th>
+                                            <th>Статус</th>
+                                            <th>Ответ почтового сервера</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for attempt in attempts %}
+                                            <tr>
+                                                {# Выводим дату и время попытки с точностью до секунд #}
+                                                <td>{{ attempt.attempt_time|date:"d.m.Y H:i:s" }}</td>
+                                                <td>
+                                                    {% if attempt.status == 'success' %}
+                                                        <span class="badge bg-success">Успешно</span>
+                                                    {% else %}
+                                                        <span class="badge bg-danger">Не успешно</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="small text-muted">{{ attempt.server_response|default:"—" }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted mb-0 small">Попыток отправки по этой рассылке ещё не было.</p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+{% endblock %}

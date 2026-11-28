@@ -1,0 +1,76 @@
+{# Наследуем общую структуру страницы (шапку, меню, стили Bootstrap и подвал) от базового шаблона #}
+{% extends 'mailing/base.html' %}
+
+{# Переопределяем блок title из base.html, чтобы во вкладке браузера отображался заголовок этой страницы #}
+{% block title %}История попыток рассылок{% endblock %}
+
+{# Открываем основной блок контента, который подставится в соответствующее место в base.html #}
+{% block content %}
+
+{# Верхняя панель с заголовком страницы и кнопкой возврата (d-flex выстраивает их в одну строку по краям) #}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">История попыток рассылок</h1>
+    {# Ссылка-кнопка для быстрого перехода обратно к списку всех рассылок по имени маршрута из urls.py #}
+    <a href="{% url 'mailing:mailing_list' %}" class="btn btn-outline-secondary">
+        К списку рассылок
+    </a>
+</div>
+
+{# Проверяем, есть ли в переданном из ListView списке object_list хотя бы одна запись о попытке #}
+{% if object_list %}
+
+    {# Оборачиваем таблицу в table-responsive, чтобы на узких экранах (телефонах) появлялась горизонтальная прокрутка #}
+    <div class="table-responsive shadow-sm rounded">
+        {# Классы Bootstrap: чередующиеся строки (table-striped), подсветка при наведении (table-hover), белый фон (bg-white) #}
+        <table class="table table-striped table-hover align-middle bg-white mb-0">
+            {# Тёмная шапка таблицы с названиями столбцов #}
+            <thead class="table-dark">
+                <tr>
+                    <th>Дата и время</th>
+                    <th>Рассылка</th>
+                    <th>Статус</th>
+                    <th>Ответ почтового сервера</th>
+                </tr>
+            </thead>
+            <tbody>
+                {# Проходим циклом по каждой попытке отправки (объекту модели MailingAttempt) из object_list #}
+                {% for attempt in object_list %}
+                    <tr>
+                        {# Фильтр date форматирует объект datetime в привычный вид: День.Месяц.Год Часы:Минуты:Секунды #}
+                        <td>{{ attempt.attempt_time|date:"d.m.Y H:i:s" }}</td>
+
+                        {# Ссылка на карточку рассылки, к которой относится эта попытка (обращаемся через ForeignKey attempt.mailing) #}
+                        <td>
+                            <a href="{% url 'mailing:mailing_detail' attempt.mailing.pk %}" class="text-decoration-none">
+                                Рассылка №{{ attempt.mailing.pk }} ({{ attempt.mailing.message.email_subject }})
+                            </a>
+                        </td>
+
+                        {# Визуально выделяем статус отправки цветным бейджем (зелёный для успеха, красный для ошибки) #}
+                        <td>
+                            {% if attempt.status == 'Успешно' %}
+                                <span class="badge bg-success">{{ attempt.status }}</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ attempt.status }}</span>
+                            {% endif %}
+                        </td>
+
+                        {# Выводим текст ответа почтового сервера; если поле пустое, фильтр default подставит прочерк #}
+                        <td>
+                            <code>{{ attempt.server_response|default:"—" }}</code>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+{# Блок сработает, если таблица попыток в базе данных пока пуста #}
+{% else %}
+    <div class="alert alert-info" role="alert">
+        Попыток отправки рассылок пока не зафиксировано.
+    </div>
+{% endif %}
+
+{# Закрываем блок контента #}
+{% endblock %}

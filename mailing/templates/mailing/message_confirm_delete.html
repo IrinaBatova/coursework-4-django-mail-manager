@@ -1,0 +1,36 @@
+{% extends 'mailing/base.html' %}
+
+{% block title %}Удаление сообщения{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            {# Выделяем карточку красной рамкой (border-danger), чтобы предупредить об опасном действии #}
+            <div class="card shadow-sm border-danger">
+
+                {# Красная шапка карточки с белым текстом #}
+                <div class="card-header bg-danger text-white py-3">
+                    <h2 class="h5 mb-0">Подтверждение удаления</h2>
+                </div>
+
+                <div class="card-body">
+                    <p class="mb-4">
+                        Вы действительно хотите удалить сообщение с темой
+                        <strong>«{{ object.subject }}»</strong>?
+                    </p>
+
+                    {# В Django удаление через DeleteView происходит только при отправке POST-запроса, #}
+                    {# поэтому кнопка «Да, удалить» обязательно должна находиться внутри тега form с csrf_token #}
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">Да, удалить</button>
+                            <a href="{% url 'mailing:message_list' %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

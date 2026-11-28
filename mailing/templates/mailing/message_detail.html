@@ -1,0 +1,51 @@
+{% extends 'mailing/base.html' %}
+
+{# В контроллере DetailView выбранная запись из базы доступна под именем object (или message). #}
+{# Подставляем тему письма прямо в заголовок вкладки браузера #}
+{% block title %}{{ object.subject }} — Просмотр сообщения{% endblock %}
+
+{% block content %}
+    {# Сетка Bootstrap: центрируем карточку по горизонтали (justify-content-center) #}
+    <div class="row justify-content-center">
+        {# Ограничиваем ширину карточки 8 колонками из 12 (чтобы на широких мониторах она не растягивалась) #}
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+
+                {# Шапка карточки с заголовком слева и кнопкой возврата справа #}
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">Детали сообщения</h2>
+                    {# Спецсимвол &larr; рисует аккуратную стрелочку влево #}
+                    <a href="{% url 'mailing:message_list' %}" class="btn btn-sm btn-outline-secondary">
+                        &larr; Назад к списку
+                    </a>
+                </div>
+
+                {# Основное тело карточки с текстом письма #}
+                <div class="card-body">
+                    <p class="mb-3">
+                        <strong>Тема письма:</strong><br>
+                        <span class="fs-5">{{ object.subject }}</span>
+                    </p>
+                    {# Горизонтальная разделительная линия #}
+                    <hr>
+                    <p class="mb-0">
+                        <strong>Текст письма:</strong><br>
+                        {# Фильтр linebreaksbr сохраняет переносы строк (Enter), которые пользователь делал при вводе текста #}
+                        <span class="text-muted">{{ object.email_body|linebreaksbr }}</span>
+                    </p>
+                </div>
+
+                {# Нижняя панель карточки (футер) с кнопками редактирования и удаления #}
+                <div class="card-footer bg-white py-3 d-flex gap-2">
+                    <a href="{% url 'mailing:message_update' object.pk %}" class="btn btn-primary">
+                        Редактировать
+                    </a>
+                    <a href="{% url 'mailing:message_delete' object.pk %}" class="btn btn-danger">
+                        Удалить
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

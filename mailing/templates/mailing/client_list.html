@@ -1,0 +1,62 @@
+{% extends 'mailing/base.html' %}
+
+{% block title %}Клиенты — Сервис управления рассылками{% endblock %}
+
+{% block content %}
+    {# Верхняя панель с заголовком страницы и кнопкой добавления нового клиента #}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Получатели рассылок (Клиенты)</h1>
+        {# Ссылка на страницу создания нового клиента (ClientCreateView) #}
+        <a href="{% url 'mailing:client_create' %}" class="btn btn-primary">
+            + Добавить клиента
+        </a>
+    </div>
+
+    {# В ListView Django автоматически передаёт список записей под именем object_list #}
+    {% if object_list %}
+        {# Белая карточка с тенью для таблицы #}
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                {# table-hover подсвечивает строку при наведении мышки, align-middle выравнивает текст по центру по вертикали #}
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Email</th>
+                            <th>Ф.И.О.</th>
+                            <th>Комментарий</th>
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# Проходим циклом по каждому клиенту из списка object_list #}
+                        {% for client in object_list %}
+                            <tr>
+                                <td class="fw-medium">{{ client.email }}</td>
+                                <td>{{ client.full_name }}</td>
+                                {# Фильтр |truncatechars:50 обрезает длинный комментарий до 50 символов и ставит многоточие #}
+                                <td class="text-muted">{{ client.comment|truncatechars:50|default:"—" }}</td>
+                                <td class="text-end">
+                                    {# Передаём client.pk (ID клиента) в тег {% url %}, чтобы сформировать адрес вида /clients/5/ #}
+                                    <a href="{% url 'mailing:client_detail' client.pk %}" class="btn btn-sm btn-outline-info">
+                                        Просмотр
+                                    </a>
+                                    <a href="{% url 'mailing:client_update' client.pk %}" class="btn btn-sm btn-outline-secondary">
+                                        Изменить
+                                    </a>
+                                    <a href="{% url 'mailing:client_delete' client.pk %}" class="btn btn-sm btn-outline-danger">
+                                        Удалить
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        {# Если в базе пока нет ни одного клиента, показываем дружелюбную подсказку #}
+        <div class="alert alert-info">
+            Список клиентов пока пуст. Нажмите «+ Добавить клиента», чтобы создать первого получателя.
+        </div>
+    {% endif %}
+{% endblock %}

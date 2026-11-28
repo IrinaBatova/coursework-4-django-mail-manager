@@ -1,0 +1,87 @@
+{# Подключаем базовый шаблон base.html #}
+{% extends 'mailing/base.html' %}
+
+{% block title %}Рассылки — Сервис управления рассылками{% endblock %}
+
+{% block content %}
+    {# Верхняя панель с заголовком слева и кнопкой создания новой рассылки справа #}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Управление рассылками</h1>
+        <a href="{% url 'mailing:mailing_create' %}" class="btn btn-primary">
+            + Создать рассылку
+        </a>
+    </div>
+
+    {# Проверяем, есть ли в списке object_list хотя бы одна рассылка #}
+    {% if object_list %}
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Сообщение</th>
+                            <th>Начало / Окончание</th>
+                            <th>Периодичность</th>
+                            <th>Статус</th>
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# Проходим циклом по всем рассылкам из базы #}
+                        {% for mailing in object_list %}
+                            <tr>
+                                {# Выводим уникальный номер (ID) рассылки #}
+                                <td>#{{ mailing.pk }}</td>
+
+                                {# Обращаемся через точку к связанной модели Message и выводим тему письма #}
+                                <td class="fw-medium">{{ mailing.message.subject }}</td>
+
+                                <td class="small">
+                                    {# Фильтр date:"d.m.Y H:i" форматирует дату и время в привычный вид: 23.11.2026 22:00 #}
+                                    <div>С: {{ mailing.start_time|date:"d.m.Y H:i" }}</div>
+                                    <div class="text-muted">По: {{ mailing.end_time|date:"d.m.Y H:i" }}</div>
+                                </td>
+
+                                {# Встроенный метод Django get_ПОЛЕ_display выводит красивое русское название из choices модели #}
+                                <td>{{ mailing.get_periodicity_display }}</td>
+
+                                <td>
+                                    {# Раскрашиваем бейдж Bootstrap в зависимости от технического кода статуса в БД #}
+                                    {% if mailing.status == 'started' %}
+                                        {# Зелёный бейдж для запущенной рассылки #}
+                                        <span class="badge bg-success">{{ mailing.get_status_display }}</span>
+                                    {% elif mailing.status == 'created' %}
+                                        {# Синий бейдж для только что созданной рассылки #}
+                                        <span class="badge bg-primary">{{ mailing.get_status_display }}</span>
+                                    {% else %}
+                                        {# Серый бейдж для завершённой рассылки #}
+                                        <span class="badge bg-secondary">{{ mailing.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+
+                                {# Кнопки действий с рассылкой #}
+                                <td class="text-end">
+                                    <a href="{% url 'mailing:mailing_detail' mailing.pk %}" class="btn btn-sm btn-outline-info">
+                                        Детали
+                                    </a>
+                                    <a href="{% url 'mailing:mailing_update' mailing.pk %}" class="btn btn-sm btn-outline-secondary">
+                                        Изменить
+                                    </a>
+                                    <a href="{% url 'mailing:mailing_delete' mailing.pk %}" class="btn btn-sm btn-outline-danger">
+                                        Удалить
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        {# Подсказка, если рассылок ещё не создано #}
+        <div class="alert alert-info">
+            Рассылок пока нет. Нажмите «+ Создать рассылку», чтобы запланировать первую отправку.
+        </div>
+    {% endif %}
+{% endblock %}

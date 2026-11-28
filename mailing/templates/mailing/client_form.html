@@ -1,0 +1,73 @@
+{% extends 'mailing/base.html' %}
+
+{# Проверяем, существует ли объект в базе: #}
+{# если object есть (редактирование) — пишем «Редактирование», если None (создание) — «Новый клиент» #}
+{% block title %}
+    {% if object %}Редактирование клиента{% else %}Новый клиент{% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0">
+                        {% if object %}
+                            Редактирование клиента: {{ object.full_name }}
+                        {% else %}
+                            Добавление нового клиента
+                        {% endif %}
+                    </h2>
+                </div>
+
+                <div class="card-body">
+                    {# method="post" обязателен для отправки данных на сервер #}
+                    <form method="post">
+                        {# Обязательный токен защиты от подделки запросов (без него Django выдаст ошибку 403) #}
+                        {% csrf_token %}
+
+                        {# Выводим общие ошибки всей формы (из метода clean), если они есть #}
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        {# Проходим циклом по всем полям формы (email, full_name, comment) #}
+                        {% for field in form %}
+                            <div class="mb-3">
+                                {# Подпись поля (берётся из verbose_name в models.py) #}
+                                <label for="{{ field.id_for_label }}" class="form-label">
+                                    {{ field.label }}
+                                </label>
+
+                                {# Само поле ввода (уже со стилем form-control из нашего StyleFormMixin) #}
+                                {{ field }}
+
+                                {# Ошибки конкретного поля (например, если email введён неправильно или уже существует) #}
+                                {% if field.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in field.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-success">
+                                Сохранить
+                            </button>
+                            <a href="{% url 'mailing:client_list' %}" class="btn btn-outline-secondary">
+                                Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

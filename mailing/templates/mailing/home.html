@@ -1,0 +1,82 @@
+{% extends 'mailing/base.html' %} <!-- Наследуемся от базового шаблона base.html, берем каркас из base.html -->
+
+{# Переопределяем заголовок вкладки браузера, заданный в base.html #}
+{% block title %}Главная — Сервис управления рассылками{% endblock %}
+
+{# Открываем блок content — всё, что находится внутри него, подставится в тег main файла base.html #}
+{% block content %}
+
+    {% comment %}
+    Приветственный верхний баннер (Jumbotron в стиле Bootstrap 5):
+    p-5 — большие внутренние отступы со всех сторон
+    mb-4 — отступ снизу до карточек статистики
+    bg-white — белый фон
+    rounded-3 — скруглённые углы
+    shadow-sm — лёгкая тень
+    {% endcomment %}
+    <div class="p-5 mb-4 bg-white rounded-3 shadow-sm">
+        <div class="container-fluid py-2">
+            <h1 class="display-6 fw-bold">Сервис управления рассылками</h1>
+            <p class="col-md-8 fs-5 text-muted">
+                Создавайте рассылки, управляйте базой получателей и отслеживайте статистику отправки писем в одном месте.
+            </p>
+            {# Кнопки быстрого перехода к основным разделам сайта #}
+            <div class="d-flex gap-2 mt-3">
+                <a href="{% url 'mailing:mailing_create' %}" class="btn btn-primary btn-lg">
+                    + Создать рассылку
+                </a>
+                <a href="{% url 'mailing:mailing_list' %}" class="btn btn-outline-secondary btn-lg">
+                    Перейти к рассылкам
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {# Сетка Bootstrap 5 (row + col-md-4) делит экран на 3 равные колонки (12 / 4 = 3). #}
+    {# g-4 — расстояние (промежутки) между карточками #}
+    <div class="row g-4 text-center">
+
+        {# Карточка 1: Всего рассылок #}
+        <div class="col-md-4">
+            {# h-100 растягивает все карточки на одинаковую высоту, border-0 убирает стандартную серую рамку #}
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body py-4">
+                    <h5 class="card-title text-muted mb-3">Всего рассылок</h5>
+                    {# Выводим переменную total_mailings, которую передали в context во views.py. #}
+                    {# Фильтр |default:0 подстрахует и выведет 0, если переменная вдруг окажется пустой #}
+                    <p class="display-4 fw-bold text-primary mb-0">
+                        {{ total_mailings|default:0 }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        {# Карточка 2: Активные рассылки #}
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body py-4">
+                    <h5 class="card-title text-muted mb-3">Активных рассылок</h5>
+                    {# Выводим количество рассылок со статусом 'started' #}
+                    <p class="display-4 fw-bold text-success mb-0">
+                        {{ active_mailings|default:0 }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        {# Карточка 3: Уникальные клиенты #}
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body py-4">
+                    <h5 class="card-title text-muted mb-3">Уникальных клиентов</h5>
+                    {# Выводим количество уникальных email-адресов в базе #}
+                    <p class="display-4 fw-bold text-info mb-0">
+                        {{ unique_clients|default:0 }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+{% endblock %} <!-- Закрываем блок content -->
