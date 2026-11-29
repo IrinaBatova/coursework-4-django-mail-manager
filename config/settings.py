@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from django.contrib.messages import constants as messages
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -144,4 +145,10 @@ MAILERS = {
             'password': os.getenv('EMAIL_PASSWORD'), # 16-значный ПАРОЛЬ ПРИЛОЖЕНИЯ без пробелов
         },
     }
+}
+
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_USER') # Должен совпадать с username выше
+
+MESSAGE_TAGS = {
+    messages.ERROR: "danger",
 }

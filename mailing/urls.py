@@ -16,7 +16,9 @@ from mailing.views import (
     MessageDeleteView,
     MessageDetailView,
     MessageListView,
-    MessageUpdateView, MailingAttemptListView,
+    MessageUpdateView,
+    MailingAttemptListView,
+    SendMailingView,
 )
 
 # Обязательная переменная app_name — связывает это приложение с namespace="mailing" в config/urls.py
@@ -51,6 +53,7 @@ urlpatterns = [
     path("mailings/<int:pk>/", MailingDetailView.as_view(), name="mailing_detail"),
     path("mailings/<int:pk>/update/", MailingUpdateView.as_view(), name="mailing_update"),
     path("mailings/<int:pk>/delete/", MailingDeleteView.as_view(), name="mailing_delete"),
+    path("mailings/<int:pk>/send/", SendMailingView.as_view(), name="mailing_send"),
 
     # --- Маршрут для Попыток рассылок (MailingAttempt) ---
     path("attempts/", MailingAttemptListView.as_view(), name="attempt_list"),

@@ -1,4 +1,6 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 from django.urls import reverse_lazy
 from django.views.generic import (
     TemplateView,
@@ -9,8 +11,10 @@ from django.views.generic import (
     DeleteView,
 )
 
+from mailing.mixins import MailingStatusUpdateMixin
 from mailing.models import Client, Message, Mailing, MailingAttempt
 from mailing.forms import ClientForm, MailingForm, MessageForm
+from mailing.services import send_mailing
 
 # ==============================================================================
 # КОНТРОЛЛЕР ГЛАВНОЙ СТРАНИЦЫ СО СТАТИСТИКОЙ
@@ -201,7 +205,7 @@ class MessageDeleteView(DeleteView):
 
 
 # ==============================================================================
-# 4. КОНТРОЛЛЕРЫ ДЛЯ МОДЕЛИ MAILING (CRUD-операции)
+# КОНТРОЛЛЕРЫ ДЛЯ МОДЕЛИ MAILING (CRUD-операции)
 # ==============================================================================
 class MailingListView(ListView):
     """
@@ -213,6 +217,30 @@ class MailingListView(ListView):
     # По умолчанию ищет шаблон: templates/mailing/mailing_list.html
     # В шаблоне список рассылок доступен через универсальную переменную object_list (или mailing_list)
     template_name = "mailing/mailing_list.html"
+
+    def get_queryset(self):
+        """
+        Возвращает список рассылок, предварительно актуализируя статус каждой из них.
+
+        Переопределяет стандартный метод ListView, чтобы при каждом открытии
+        или обновлении страницы со списком рассылок их статусы соответствовали
+        текущему времени (start_time <= now <= end_time), даже если пользователь
+        не заходил на детальную страницу конкретной рассылки.
+
+        Returns:
+            QuerySet[Mailing]: Набор объектов рассылок с обновлёнными статусами.
+        """
+        # Получаем стандартный набор всех рассылок из БД, вызвав родительский метод get_queryset() класса ListView.
+        queryset = super().get_queryset()
+
+        # Проходим по каждой рассылке из полученного списка.
+        for mailing in queryset:
+            # Вызываем метод модели update_status(), который сверяет текущее время границами start_time и end_time и
+            # при необходимости перезаписывает статус рассылки в базе данных.
+            mailing.update_status()
+
+        # Возвращаем обновлённый QuerySet для дальнейшей передачи в HTML-шаблон.
+        return queryset
 
 
 class MailingDetailView(DetailView):
@@ -237,11 +265,11 @@ class MailingDetailView(DetailView):
         return obj
 
 
-
-class MailingCreateView(CreateView):
+class MailingCreateView(MailingStatusUpdateMixin, CreateView):
     """
     Контроллер отображает форму создания новой рассылки и сохраняет её в БД.
-    Create (Создание): позволяет выбрать время, сообщение и получателей (ManyToMany) и сохраняет рассылку.
+    Create (Создание): позволяет выбрать время, сообщение и получателей (ManyToMany) и сохраняет рассылку,
+    с обновлением статуса.
     """
 
     model = Mailing
@@ -253,10 +281,11 @@ class MailingCreateView(CreateView):
     success_url = reverse_lazy("mailing:mailing_list")
 
 
-class MailingUpdateView(UpdateView):
+class MailingUpdateView(MailingStatusUpdateMixin, UpdateView):
     """
     Контроллер отображает заполненную форму для редактирования существующей рассылки.
-    Update (Редактирование): загружает настройки рассылки по ID (pk) и обновляет запись в БД.
+    Update (Редактирование): загружает настройки рассылки по ID (pk) и обновляет запись в БД
+    с обновлением статуса.
     """
 
     model = Mailing
@@ -286,3 +315,47 @@ class MailingAttemptListView(ListView):
     template_name = "mailing/mailing_attempt_list.html"
     # Сортируем от самых свежих попыток к более старым
     ordering = ["-attempt_time"]
+
+
+# ==============================================================================
+# КОНТРОЛЛЕР ДЛЯ ЗАПУСКА РАССЫЛКИ (MAILING)
+# ==============================================================================
+class SendMailingView(View):
+    """
+    Контроллер для принудительного запуска рассылки по требованию.
+
+    Наследуется от базового класса View, так как нам не нужно отображать
+    отдельную HTML-страницу с формой — достаточно обработать нажатие кнопки
+    (POST-запрос), вызвать сервисную функцию отправки и вернуть пользователя обратно.
+    """
+
+    def post(self, request, pk):
+        """
+        Обрабатывает POST-запрос на запуск конкретной рассылки.
+
+        Args:
+            request (HttpRequest): Объект текущего HTTP-запроса.
+            pk (int): Первичный ключ (ID) рассылки, переданный из URL.
+        Returns:
+            HttpResponseRedirect: Перенаправление на страницу детального просмотра рассылки.
+        """
+
+        # Ищем рассылку по её первичному ключу (pk).
+        # Если рассылка с таким ID не найдена в базе, автоматически вернётся ошибка 404.
+        mailing = get_object_or_404(Mailing, pk=pk)
+
+        # Вызываем сервисную функцию из services.py. Она возвращает кортеж из двух значений:
+        # 1) is_success (bool) — True, если отправка состоялась, или False, если произошла ошибка;
+        # 2) message_text (str) — готовый текст уведомления для пользователя.
+        is_success, message_text = send_mailing(mailing) # внутри send_mailing статус рассылки обновляется
+
+        # В зависимости от результата запуска добавляем одноразовое flash-сообщение в сессию.
+        # Оно отобразится на следующей странице после редиректа и сразу исчезнет при обновлении.
+        if is_success:
+            messages.success(request, message_text)  # Зелёное уведомление об успехе
+        else:
+            messages.error(request, message_text)  # Красное уведомление об ошибке (например, не подходит время)
+
+        # Перенаправляем пользователя обратно на страницу деталей этой же рассылки,
+        # передавая её pk в параметры маршрута.
+        return redirect("mailing:mailing_detail", pk=pk)

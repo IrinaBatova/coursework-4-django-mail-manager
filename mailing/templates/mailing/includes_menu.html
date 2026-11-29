@@ -19,19 +19,23 @@ navbar-dark bg-primary — белый текст на синем фоне
             {# Список пунктов меню слева (me-auto прижимает его к левому краю) #}
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'mailing:home' %}">Главная</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active fw-bold{% endif %}"
+                       href="{% url 'mailing:home' %}">Главная</a>
                 </li>
                 <li class="nav-item">
                     {# Ссылка на маршрут с именем 'mailing_list' из приложения 'mailing' #}
-                    <a class="nav-link" href="{% url 'mailing:mailing_list' %}">Рассылки</a>
+                    <a class="nav-link {% if 'mailing' in request.resolver_match.url_name and request.resolver_match.url_name != 'home' %}active fw-bold{% endif %}"
+                       href="{% url 'mailing:mailing_list' %}">Рассылки</a>
                 </li>
                 <li class="nav-item">
                     {# Ссылка на маршрут с именем 'message_list' #}
-                    <a class="nav-link" href="{% url 'mailing:message_list' %}">Сообщения</a>
+                    <a class="nav-link {% if 'message' in request.resolver_match.url_name %}active fw-bold{% endif %}"
+                       href="{% url 'mailing:message_list' %}">Сообщения</a>
                 </li>
                 <li class="nav-item">
                     {# Ссылка на маршрут с именем 'client_list' #}
-                    <a class="nav-link" href="{% url 'mailing:client_list' %}">Клиенты</a>
+                    <a class="nav-link {% if 'client' in request.resolver_match.url_name %}active fw-bold{% endif %}"
+                       href="{% url 'mailing:client_list' %}">Клиенты</a>
                 </li>
             </ul>
 
@@ -39,8 +43,8 @@ navbar-dark bg-primary — белый текст на синем фоне
             <div class="d-flex">
                 {# Переменная user доступна во всех шаблонах Django автоматически #}
                 {% if user.is_authenticated %}
-                    {# Если пользователь вошёл в систему — выводим его email #}
-                    <span class="navbar-text text-white me-3">{{ user.email }}</span>
+                {# Если пользователь вошёл в систему — выводим его email #}
+                <span class="navbar-text text-white me-3">{{ user.email }}</span>
                 {% endif %}
             </div>
         </div>

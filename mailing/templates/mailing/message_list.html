@@ -59,7 +59,7 @@
                                    Фильтр truncatechars:60 обрезает длинный текст до 60 символов и ставит многоточие,
                                    чтобы таблица не растягивалась на весь экран
                                 {% endcomment %}
-                                <td class="text-muted">{{ message.body|truncatechars:60 }}</td>
+                                <td class="text-muted">{{ message.email_body |truncatechars:60 }}</td>
 
                                 {# Колонка с кнопками действий для конкретного письма #}
                                 <td class="text-end">

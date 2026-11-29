@@ -27,7 +27,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <p class="mb-2"><strong>Сообщение:</strong> {{ object.message.subject }}</p>
+                            <p class="mb-2"><strong>Сообщение:</strong> {{ object.message.email_subjectobject.mailing_attempts.all }}</p>
                             {# Считаем количество привязанных получателей методом .count #}
                             <p class="mb-1"><strong>Получатели ({{ object.recipients.count }}):</strong></p>
 
@@ -52,6 +52,10 @@
                     <a href="{% url 'mailing:mailing_delete' object.pk %}" class="btn btn-danger">
                         Удалить
                     </a>
+                    <form action="{% url 'mailing:mailing_send' object.pk %}" method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">Запустить рассылку</button>
+                    </form>
                 </div>
             </div>
 
@@ -61,12 +65,8 @@
                     <h3 class="h6 mb-0">История попыток отправки</h3>
                 </div>
                 <div class="card-body">
-                    {% comment %}
-                       Тег with сохраняет длинное обращение к связанным попыткам в короткую переменную attempts.
-                       Если в модели MailingAttempt у поля mailing указан related_name='attempts',
-                       замените object.mailingattempt_set.all на object.attempts.all #}
-                    {% endcomment %}
-                    {% with attempts=object.mailingattempt_set.all %}
+                    {# Тег with сохраняет обращение к связанным попыткам в переменную attempts #}
+                    {% with attempts=object.mailing_attempts.all %}
                         {% if attempts %}
                             <div class="table-responsive">
                                 <table class="table table-sm table-bordered mb-0">
@@ -83,7 +83,7 @@
                                                 {# Выводим дату и время попытки с точностью до секунд #}
                                                 <td>{{ attempt.attempt_time|date:"d.m.Y H:i:s" }}</td>
                                                 <td>
-                                                    {% if attempt.status == 'success' %}
+                                                    {% if attempt.status == 'successfully' %}
                                                         <span class="badge bg-success">Успешно</span>
                                                     {% else %}
                                                         <span class="badge bg-danger">Не успешно</span>
