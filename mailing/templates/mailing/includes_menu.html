@@ -40,11 +40,34 @@ navbar-dark bg-primary — белый текст на синем фоне
             </ul>
 
             {# Правая часть меню для отображения информации о текущем пользователе #}
-            <div class="d-flex">
-                {# Переменная user доступна во всех шаблонах Django автоматически #}
+            {# Flex-контейнер Bootstrap: выстраивает элементы авторизации в одну линию и выравнивает их по вертикальному центру #}
+            <div class="d-flex align-items-center">
+                {# Проверяем, вошёл ли пользователь в систему (объект user автоматически передаётся в каждый шаблон Django) #}
                 {% if user.is_authenticated %}
-                {# Если пользователь вошёл в систему — выводим его email #}
-                <span class="navbar-text text-white me-3">{{ user.email }}</span>
+                    {# Если пользователь авторизован: выводим его email белым цветом с отступом справа (me-3) #}
+                    <span class="navbar-text text-white me-3">
+                        {{ user.email }}
+                    </span>
+                    {# В Django 5+ выход через LogoutView работает строго методом POST для защиты от случайного разлогинивания по ссылке #}
+                    <form method="post" action="{% url 'users:logout' %}" class="d-inline">
+                        {# Обязательный защитный токен от CSRF-атак для любой POST-формы #}
+                        {% csrf_token %}
+                        {# Кнопка отправки формы выхода в стиле прозрачной белой рамки (btn-outline-light) #}
+                        <button type="submit" class="btn btn-outline-light btn-sm">
+                            Выйти
+                        </button>
+                    </form>
+                {# Если пользователь не авторизован (является гостем) #}
+                {% else %}
+                    {# Ссылка на страницу входа в виде небольшой кнопки с белой рамкой и отступом справа (me-2) #}
+                    <a href="{% url 'users:login' %}" class="btn btn-outline-light btn-sm me-2">
+                        Войти
+                    </a>
+                    {# Акцентная жёлтая кнопка (btn-warning) для перехода на страницу регистрации #}
+                    <a href="{% url 'users:register' %}" class="btn btn-warning btn-sm">
+                        Регистрация
+                    </a>
+                {# Закрываем условный блок проверки авторизации #}
                 {% endif %}
             </div>
         </div>

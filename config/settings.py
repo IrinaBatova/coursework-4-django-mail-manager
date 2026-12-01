@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'mailing',
+    "users",
 ]
 
 MIDDLEWARE = [
@@ -152,3 +153,15 @@ DEFAULT_FROM_EMAIL = os.getenv('EMAIL_USER') # Должен совпадать �
 MESSAGE_TAGS = {
     messages.ERROR: "danger",
 }
+
+# Переключение с встроенного (базового) User из django.contrib.auth.models на кастомного User в приложении проекта Users
+AUTH_USER_MODEL = 'users.User'
+
+# Куда перенаправлять пользователя после успешного входа
+LOGIN_REDIRECT_URL = 'mailing:home'
+
+# Куда перенаправлять пользователя после выхода из аккаунта (нажатия кнопки «Выйти»)
+LOGOUT_REDIRECT_URL = "mailing:home"
+
+# Перенаправление для неавторизованного пользователя (гостя)
+LOGIN_URL = 'users:login'  # Здесь указывается name пути из users/urls.py

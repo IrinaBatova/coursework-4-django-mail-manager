@@ -13,4 +13,7 @@ urlpatterns = [
     # Маршруты для главного приложения проекта (сайта) 'mailing', подключаются URL-адреса страниц приложения mailing
     # namespace="mailing" позволяет использовать в шаблонах ссылки вида {% url 'mailing:home' %}
     path("", include("mailing.urls", namespace="mailing")),
+
+    # Маршруты для приложения 'users', подключаются URL-адреса страниц приложения users
+    path("users/", include("users.urls", namespace="users")),
 ]
