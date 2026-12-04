@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils import timezone
+from django.conf import settings
 
 
 class Client(models.Model):
@@ -31,6 +32,13 @@ class Client(models.Model):
         null=True,
         verbose_name="Комментарий"
     )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Владелец",
+        null=True,
+        blank=True,
+    )
 
     def __str__(self) -> str:
         """Возвращает строковое представление класса Client (Клиент)."""
@@ -61,6 +69,13 @@ class Message(models.Model):
     )
     email_body = models.TextField(
         verbose_name="Тело письма"
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Владелец",
+        null=True,
+        blank=True,
     )
 
     def __str__(self) -> str:
@@ -141,6 +156,13 @@ class Mailing(models.Model):
         blank=True,
         related_name="mailings"
     )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Владелец",
+        null=True,
+        blank=True,
+    )
 
     def __str__(self):
         """Возвращает строковое представление класса Mailing (Рассылка)."""
@@ -178,6 +200,13 @@ class Mailing(models.Model):
     class Meta:
         verbose_name = "Рассылка"
         verbose_name_plural = "Рассылки"
+
+        # Кастомные права доступа
+        permissions = [
+            ("can_view_all_mailings", "Может просматривать все рассылки"),
+            ("can_disable_mailing", "Может отключать рассылки"),
+        ]
+
 
 class MailingAttempt(models.Model):
     """

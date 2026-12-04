@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from typing import ClassVar
 
 
 # Создаем кастомный менеджер, который умеет создавать суперпользователя БЕЗ username
@@ -44,7 +45,7 @@ class CustomUserManager(UserManager):
 class User(AbstractUser):
     """Модель кастомного пользователя"""
     # Убираем обязательность поля username, которое по умолчанию встроено как обязательное для заполнения
-    username = None
+    username = None # type: ignore[assignment]
 
     # Делаем email уникальным и обязательным полем
     email = models.EmailField(
@@ -53,7 +54,7 @@ class User(AbstractUser):
     )
 
     # Прикрепляем менеджер для кастомного User
-    objects = CustomUserManager()
+    objects: ClassVar[CustomUserManager] = CustomUserManager()
 
     # Дополнительные поля:
     avatar = models.ImageField(
@@ -83,11 +84,17 @@ class User(AbstractUser):
 
     # Настраиваем авторизацию через email
     USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = []  # Убираем email из списка дополнительных обязательных полей
+    REQUIRED_FIELDS: ClassVar[list[str]] = []  # Убираем email из списка дополнительных обязательных полей
 
     class Meta:
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
+
+        # Кастомные права доступа
+        permissions = [
+            ("can_view_all_users", "Может просматривать список пользователей"),
+            ("can_block_user", "Может блокировать пользователей"),
+        ]
 
     def __str__(self):
         return self.email

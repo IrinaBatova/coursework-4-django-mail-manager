@@ -24,4 +24,19 @@ package-mode = false
 
 [tool.poetry.group.dev.dependencies]
 django-stubs = "^6.1.2"
+ruff = "^0.17.6"
+mypy = "^2.4.1"
 
+[tool.ruff]
+line-length = 119
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "ANN"]
+ignore = ["ANN401"]
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

@@ -9,24 +9,29 @@ class StyleFormMixin:
 
     fields: dict[str, forms.Field]  # Подсказка для PyCharm
 
+    # Вызываем конструктор целевой формы (к которой примешаемся), он создаст все поля формы (self.fields)
     def __init__(self, *args, **kwargs):
+        """Инициализирует базовую форму через MRO и применяет стили ко всем ее полям."""
+
         super().__init__(*args, **kwargs)
+
+        # Проходим по всем полям формы: field_name — имя поля, field — объект поля
         for field_name, field in self.fields.items():
-            # Галочки (CheckboxInput)
+            # Если виджет поля — чекбокс (галочка), назначаем класс Bootstrap для чекбоксов
             if isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.update({"class": "form-check-input"})
-            # Одиночные выпадающие списки (Select), исключая множественный выбор
+            # Если виджет — обычный выпадающий список (ForeignKey или choices), назначаем form-select
             elif isinstance(field.widget, forms.Select) and not isinstance(
                 field.widget, forms.SelectMultiple
             ):
                 field.widget.attrs.update({"class": "form-select"})
-            # Все остальные поля (текст, числа, файлы, дата/время, SelectMultiple)
+            # Все остальные поля (текст, числа, файлы, дата/время, SelectMultiple), назначаем form-control
             else:
                 field.widget.attrs.update({"class": "form-control"})
 
 
 class ClientForm(StyleFormMixin, forms.ModelForm):
-    """Форма для модели Client (клиент сервиса - получатель рассылки)"""
+    """Форма создания и редактирования получателя рассылки (клиента). Модель Client (клиент)."""
 
     class Meta:
         """Специальный служебный класс, где указываются глобальные параметры для Django"""
@@ -38,8 +43,9 @@ class ClientForm(StyleFormMixin, forms.ModelForm):
         # вместо '__all__' — это стандарт безопасности, защищает модель от подмены служебных данных через форму
         fields = ("email", "full_name", "comment")
 
+
 class MessageForm(StyleFormMixin, forms.ModelForm):
-    """Форма для модели Message (Сообщение)"""
+    """Форма создания и редактирования сообщения для рассылки. Модель Message (Сообщение)"""
 
     class Meta:
         """Специальный служебный класс, где указываются глобальные параметры для Django"""
@@ -53,7 +59,7 @@ class MessageForm(StyleFormMixin, forms.ModelForm):
 
 
 class MailingForm(StyleFormMixin, forms.ModelForm):
-    """Форма для модели Mailing (Рассылка)"""
+    """Форма создания и редактирования рассылки. Модель Mailing (Рассылка)"""
 
     class Meta:
         """Специальный служебный класс, где указываются глобальные параметры для Django"""
@@ -77,6 +83,23 @@ class MailingForm(StyleFormMixin, forms.ModelForm):
                 format="%Y-%m-%dT%H:%M",
             ),
         }
+
+    # Переопределяем конструктор формы, чтобы принять дополнительный именованный аргумент user
+    def __init__(self, *args, **kwargs):
+        # Извлекаем значение по ключу "user" из словаря kwargs и одновременно удаляем этот ключ из kwargs (если ключ не
+        # передан, вернётся None). Удалить нужно ДО вызова super().__init__, иначе ModelForm выдаст ошибку TypeError
+        user = kwargs.pop("user", None)
+
+        # Вызываем родительский конструктор (StyleFormMixin -> ModelForm), чтобы Django создал словарь полей self.fields и применил стили
+        super().__init__(*args, **kwargs)
+
+        # Проверяем, что объект пользователя был передан в форму (а не равен None)
+        if user is not None:
+            # Перезаписываем выборку (queryset) для поля "message": оставляем только те сообщения, где владелец — текущий user
+            self.fields["message"].queryset = Message.objects.filter(owner=user)
+            # Перезаписываем выборку (queryset) для поля "recipients": оставляем только тех клиентов, которых создал текущий user
+            self.fields["recipients"].queryset = Client.objects.filter(owner=user)
+
 
     # Используется тогда, когда правильность одного поля зависит от значения другого поля в этой же форме
     def clean(self):
