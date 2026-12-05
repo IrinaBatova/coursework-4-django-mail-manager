@@ -27,7 +27,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <p class="mb-2"><strong>Сообщение:</strong> {{ object.message.email_subjectobject.mailing_attempts.all }}</p>
+                            <p class="mb-2"><strong>Сообщение:</strong> {{ object.message.email_subject }}</p>
                             {# Считаем количество привязанных получателей методом .count #}
                             <p class="mb-1"><strong>Получатели ({{ object.recipients.count }}):</strong></p>
 
@@ -46,16 +46,28 @@
 
                 {# Кнопки управления рассылкой #}
                 <div class="card-footer bg-white py-3 d-flex gap-2">
-                    <a href="{% url 'mailing:mailing_update' object.pk %}" class="btn btn-primary">
-                        Редактировать
-                    </a>
-                    <a href="{% url 'mailing:mailing_delete' object.pk %}" class="btn btn-danger">
-                        Удалить
-                    </a>
-                    <form action="{% url 'mailing:mailing_send' object.pk %}" method="post" class="d-inline">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-success">Запустить рассылку</button>
-                    </form>
+                    {# Кнопки редактирования, удаления и ручного запуска доступны только владельцу рассылки #}
+                    {% if object.owner == user %}
+                        <a href="{% url 'mailing:mailing_update' object.pk %}" class="btn btn-primary">
+                            Редактировать
+                        </a>
+                        <a href="{% url 'mailing:mailing_delete' object.pk %}" class="btn btn-danger">
+                            Удалить
+                        </a>
+                        <form action="{% url 'mailing:mailing_send' object.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">Запустить рассылку</button>
+                        </form>
+                    {% endif %}
+
+                    {# Кнопка принудительного отключения видна только менеджеру (право can_disable_mailing) #}
+                    {# и только если рассылка ещё не завершена (status != 'completed') #}
+                    {% if perms.mailing.can_disable_mailing and object.status != 'completed' %}
+                        <form action="{% url 'mailing:mailing_disable' object.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger">Отключить рассылку</button>
+                        </form>
+                    {% endif %}
                 </div>
             </div>
 

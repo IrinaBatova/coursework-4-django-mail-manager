@@ -12,5 +12,5 @@ class UserAdmin(admin.ModelAdmin):
     search_fields = ("email", "first_name", "last_name", "phone")
 
     # Фильтруем заблокированных/активных пользователей или менеджеров
-    list_filter = ("is_active", "is_staff")
+    list_filter = ("groups", "is_active", "is_staff")
 

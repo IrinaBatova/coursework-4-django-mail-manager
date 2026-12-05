@@ -26,12 +26,14 @@
                 </div>
 
                 <div class="card-footer bg-white py-3 d-flex gap-2">
-                    <a href="{% url 'mailing:client_update' object.pk %}" class="btn btn-primary">
-                        Редактировать
-                    </a>
-                    <a href="{% url 'mailing:client_delete' object.pk %}" class="btn btn-danger">
-                        Удалить
-                    </a>
+                    {% if client.owner == user %}
+                        <a href="{% url 'mailing:client_update' object.pk %}" class="btn btn-primary">
+                            Редактировать
+                        </a>
+                        <a href="{% url 'mailing:client_delete' object.pk %}" class="btn btn-danger">
+                            Удалить
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>

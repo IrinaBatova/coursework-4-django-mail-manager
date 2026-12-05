@@ -35,7 +35,7 @@
                                 <td>#{{ mailing.pk }}</td>
 
                                 {# Обращаемся через точку к связанной модели Message и выводим тему письма #}
-                                <td class="fw-medium">{{ mailing.message.subject }}</td>
+                                <td class="fw-medium">{{ mailing.message.email_subject }}</td>
 
                                 <td class="small">
                                     {# Фильтр date:"d.m.Y H:i" форматирует дату и время в привычный вид: 23.11.2026 22:00 #}
@@ -62,15 +62,30 @@
 
                                 {# Кнопки действий с рассылкой #}
                                 <td class="text-end">
+                                    {# Просмотр деталей доступен как владельцу рассылки, так и менеджеру #}
                                     <a href="{% url 'mailing:mailing_detail' mailing.pk %}" class="btn btn-sm btn-outline-info">
                                         Детали
                                     </a>
-                                    <a href="{% url 'mailing:mailing_update' mailing.pk %}" class="btn btn-sm btn-outline-secondary">
-                                        Изменить
-                                    </a>
-                                    <a href="{% url 'mailing:mailing_delete' mailing.pk %}" class="btn btn-sm btn-outline-danger">
-                                        Удалить
-                                    </a>
+
+                                    {# Редактировать и удалить рассылку может только её владелец #}
+                                    {% if mailing.owner == user %}
+                                        <a href="{% url 'mailing:mailing_update' mailing.pk %}" class="btn btn-sm btn-outline-secondary">
+                                            Изменить
+                                        </a>
+                                        <a href="{% url 'mailing:mailing_delete' mailing.pk %}" class="btn btn-sm btn-outline-danger">
+                                            Удалить
+                                        </a>
+                                    {% endif %}
+
+                                    {# Кнопка принудительного отключения рассылки — только для менеджера, если рассылка ещё не завершена #}
+                                    {% if perms.mailing.can_disable_mailing and mailing.status != 'completed' %}
+                                        <form action="{% url 'mailing:mailing_disable' mailing.pk %}" method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                Отключить
+                                            </button>
+                                        </form>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

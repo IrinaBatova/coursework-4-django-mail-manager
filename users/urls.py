@@ -11,11 +11,13 @@ from users.views import (
     UserLogoutView,
     UserRegisterView,
     email_verification,
+    ToggleUserBlockView,
+    UserListView,
 )
 
 app_name = UsersConfig.name # Это имя пространства имен для шаблонов
 
-# Маршрутизация (URL-адреса) на уровне приложения "catalog".
+# Маршрутизация (URL-адреса) на уровне приложения "users".
 # Связывает конкретные пути с контроллерами (функциями-представлениями) в views.
 urlpatterns = [
     # Регистрация и подтверждение email
@@ -89,5 +91,16 @@ urlpatterns = [
         ),
         name="password_reset_complete",
     ),
+
+    # ==========================================================================
+    # ФУНКЦИОНАЛ МЕНЕДЖЕРА (просмотр и блокировка пользователей)
+    # ==========================================================================
+
+    # Статический маршрут для страницы списка всех пользователей по адресу users/list/
+    path("list/", UserListView.as_view(), name="user_list"),
+
+    # Динамический маршрут связывает URL-запрос на блокировку/разблокировку пользователя
+    # с контроллером ToggleUserBlockView, передавая ему первичный ключ (pk) пользователя из адреса
+    path("<int:pk>/toggle-block/", ToggleUserBlockView.as_view(), name="user_toggle_block"),
 
 ]

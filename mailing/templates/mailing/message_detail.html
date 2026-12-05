@@ -37,12 +37,14 @@
 
                 {# Нижняя панель карточки (футер) с кнопками редактирования и удаления #}
                 <div class="card-footer bg-white py-3 d-flex gap-2">
-                    <a href="{% url 'mailing:message_update' object.pk %}" class="btn btn-primary">
-                        Редактировать
-                    </a>
-                    <a href="{% url 'mailing:message_delete' object.pk %}" class="btn btn-danger">
-                        Удалить
-                    </a>
+                    {% if message.owner == user %}
+                        <a href="{% url 'mailing:message_update' object.pk %}" class="btn btn-primary">
+                            Редактировать
+                        </a>
+                        <a href="{% url 'mailing:message_delete' object.pk %}" class="btn btn-danger">
+                            Удалить
+                        </a>
+                    {% endif %}
                 </div>
 
             </div>

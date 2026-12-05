@@ -37,6 +37,13 @@ navbar-dark bg-primary — белый текст на синем фоне
                     <a class="nav-link {% if 'client' in request.resolver_match.url_name %}active fw-bold{% endif %}"
                        href="{% url 'mailing:client_list' %}">Клиенты</a>
                 </li>
+                {# Пункт меню «Пользователи» увидят только пользователи с правом can_block_user (менеджеры и админы) #}
+                {% if perms.users.can_block_user %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active fw-bold{% endif %}"
+                           href="{% url 'users:user_list' %}">Пользователи</a>
+                    </li>
+                {% endif %}
             </ul>
 
             {# Правая часть меню для отображения информации о текущем пользователе #}

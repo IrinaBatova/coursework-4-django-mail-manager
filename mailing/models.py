@@ -1,4 +1,5 @@
 from django.db import models
+from datetime import datetime
 from django.utils import timezone
 from django.conf import settings
 
@@ -57,8 +58,8 @@ class Message(models.Model):
     которые используются при отправке сообщений получателям.
 
     Attributes:
-        subject (CharField): Тема отправляемого письма.
-        body (TextField): Основной текст (тело) письма.
+        email_subject (CharField): Тема отправляемого письма
+        email_body (TextField): Основной текст (тело) письма.
     """
     # Стандартный менеджер записей, делает запросы к БД, создается автоматически, здесь прописан явно для линтеров
     objects = models.Manager()
@@ -164,11 +165,11 @@ class Mailing(models.Model):
         blank=True,
     )
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Возвращает строковое представление класса Mailing (Рассылка)."""
         return f"Рассылка {self.pk} (с {self.start_time})"
 
-    def update_status(self):
+    def update_status(self) -> None:
         """
             Динамически вычисляет и обновляет статус рассылки на основе текущего времени.
 
@@ -181,10 +182,15 @@ class Mailing(models.Model):
             сохраняет обновлённый статус в БД.
             """
 
+        # Защита от перезаписи рассылок, остановленных менеджером
+        if self.status == "completed":
+            return
+
         # Получаем текущие дату и время (объект datetime) с учётом настроек часового пояса из settings.py
-        now = timezone.now()
+        now: datetime = timezone.now()
 
         # Логика сравнения времени
+        new_status: str
         if now < self.start_time:
             new_status = "created"
         elif self.start_time <= now <= self.end_time:

@@ -40,12 +40,14 @@
                                     <a href="{% url 'mailing:client_detail' client.pk %}" class="btn btn-sm btn-outline-info">
                                         Просмотр
                                     </a>
-                                    <a href="{% url 'mailing:client_update' client.pk %}" class="btn btn-sm btn-outline-secondary">
-                                        Изменить
-                                    </a>
-                                    <a href="{% url 'mailing:client_delete' client.pk %}" class="btn btn-sm btn-outline-danger">
-                                        Удалить
-                                    </a>
+                                    {% if client.owner == user %}
+                                        <a href="{% url 'mailing:client_update' client.pk %}" class="btn btn-sm btn-outline-secondary">
+                                            Изменить
+                                        </a>
+                                        <a href="{% url 'mailing:client_delete' client.pk %}" class="btn btn-sm btn-outline-danger">
+                                            Удалить
+                                        </a>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

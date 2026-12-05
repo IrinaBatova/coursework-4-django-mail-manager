@@ -67,13 +67,15 @@
                                     {# чтобы сформировать индивидуальную ссылку, например /messages/3/ #}
                                     <a href="{% url 'mailing:message_detail' message.pk %}" class="btn btn-sm btn-outline-info">
                                         Просмотр
-                                    </a>
-                                    <a href="{% url 'mailing:message_update' message.pk %}" class="btn btn-sm btn-outline-secondary">
-                                        Изменить
-                                    </a>
-                                    <a href="{% url 'mailing:message_delete' message.pk %}" class="btn btn-sm btn-outline-danger">
-                                        Удалить
-                                    </a>
+                                    {% if message.owner == user %}
+                                        </a>
+                                        <a href="{% url 'mailing:message_update' message.pk %}" class="btn btn-sm btn-outline-secondary">
+                                            Изменить
+                                        </a>
+                                        <a href="{% url 'mailing:message_delete' message.pk %}" class="btn btn-sm btn-outline-danger">
+                                            Удалить
+                                        </a>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

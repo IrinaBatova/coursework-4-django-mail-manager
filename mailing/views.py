@@ -2,7 +2,7 @@ from typing import Any
 from django.forms import ModelForm
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.models import AnonymousUser
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
@@ -168,7 +168,7 @@ class ClientCreateView(LoginRequiredMixin, CreateView):
     # на момент загрузки файла views.py маршруты из urls.py ещё не инициализированы в памяти Django.
     success_url = reverse_lazy("mailing:client_list")
 
-    def form_valid(self, form: ModelForm[Any]) -> HttpResponse:
+    def form_valid(self, form: "ModelForm[Any]") -> HttpResponse:
         """
         Метод привязывает создаваемого клиента к текущему пользователю, вызывается после успешной валидации формы, но
         ДО сохранения объекта в базу данных. Здесь мы подставляем текущего авторизованного пользователя в поле owner.
@@ -254,7 +254,7 @@ class MessageCreateView(LoginRequiredMixin, CreateView):
     # Перенаправляем на список сообщений после успешного создания
     success_url = reverse_lazy("mailing:message_list")
 
-    def form_valid(self, form: ModelForm[Any]) -> HttpResponse:
+    def form_valid(self, form: "ModelForm[Any]") -> HttpResponse:
         form.instance.owner = self.request.user
         return super().form_valid(form)
 
@@ -371,7 +371,7 @@ class MailingCreateView(LoginRequiredMixin, MailingStatusUpdateMixin, CreateView
         kwargs["user"] = self.request.user
         return kwargs
 
-    def form_valid(self, form: ModelForm[Any]) -> HttpResponse:
+    def form_valid(self, form: "ModelForm[Any]") -> HttpResponse:
         # Привязываем создаваемую рассылку к текущему пользователю
         form.instance.owner = self.request.user
         return super().form_valid(form)
@@ -464,4 +464,28 @@ class SendMailingView(LoginRequiredMixin, View):
 
         # Перенаправляем пользователя обратно на страницу деталей этой же рассылки,
         # передавая её pk в параметры маршрута.
+        return redirect("mailing:mailing_detail", pk=pk)
+
+# ==============================================================================
+# КОНТРОЛЛЕР ДЛЯ ПРИНУДИТЕЛЬНОГО ОТКЛЮЧЕНИЯ РАССЫЛКИ (MAILING)
+# ==============================================================================
+
+class DisableMailingView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """
+    Контроллер принудительного отключения (завершения) рассылки менеджером.
+    PermissionRequiredMixin проверяет наличие права 'mailing.can_disable_mailing'
+    и при его отсутствии автоматически возвращает ошибку 403 Forbidden.
+    """
+
+    permission_required: str = "mailing.can_disable_mailing"
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponseRedirect:
+        # Находим рассылку по pk (менеджеру доступны все рассылки, поэтому owner не фильтруем)
+        mailing: Mailing = get_object_or_404(Mailing, pk=pk)
+
+        # Переводим статус рассылки в «Завершена» (или ваш статус отключения из модели Mailing)
+        mailing.status = "completed"
+        mailing.save(update_fields=["status"])
+
+        messages.warning(request, f"Рассылка «{mailing}» была принудительно отключена менеджером.")
         return redirect("mailing:mailing_detail", pk=pk)
