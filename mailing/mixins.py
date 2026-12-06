@@ -55,7 +55,7 @@ class OwnerRequiredMixin(UserPassesTestMixin, SingleObjectMixin):
         # Разрешаем доступ только тому, кто является владельцем этого объекта
         return obj.owner == self.request.user
 
-class OwnerOrPermissionQuerysetMixin(MultipleObjectMixin):
+class OwnerOrPermissionQuerysetMixin:
     """
     Миксин для фильтрации QuerySet по владельцу или праву доступа:
     - если у пользователя есть право, указанное в view_permission, возвращаются все объекты;
@@ -69,7 +69,7 @@ class OwnerOrPermissionQuerysetMixin(MultipleObjectMixin):
 
     def get_queryset(self) -> QuerySet[Any]:
         # Получаем базовый queryset (сохраняет model = ... и ordering = ...)
-        queryset: QuerySet[Any] = super().get_queryset()
+        queryset: QuerySet[Any] = super().get_queryset() # type: ignore[misc]
         user: User | AnonymousUser = self.request.user
 
         # Если право задано и оно есть у пользователя (например, у менеджера), отдаём все записи

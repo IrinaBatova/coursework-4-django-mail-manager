@@ -77,6 +77,52 @@
             </div>
         </div>
 
+        {# Блок статистики попыток рассылок для авторизованного пользователя #}
+        {# Проверяем, авторизован ли пользователь: гостям детальную статистику попыток не показываем #}
+        {% if user.is_authenticated %}
+            {# Заголовок второго блока статистики с отступом сверху (mt-5) и снизу (mb-3) #}
+            <h4 class="mt-5 mb-3">Статистика попыток рассылок</h4>
+
+            {# Сетка Bootstrap из трёх колонок одинаковой ширины (col-md-4) с промежутками g-4 #}
+            <div class="row g-4">
+
+                {# Первая карточка: количество успешно доставленных писем #}
+                <div class="col-md-4">
+                    {# Карточка со светлой тенью (shadow-sm) и растяжением на всю высоту ряда (h-100) #}
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body text-center py-4">
+                            <h6 class="text-muted mb-3">Успешных попыток</h6>
+                            {# Выводим переменную successful_attempts крупным зелёным жирным шрифтом #}
+                            <p class="display-5 text-success fw-bold mb-0">{{ successful_attempts|default:0 }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {# Вторая карточка: количество попыток, завершившихся ошибкой отправки #}
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body text-center py-4">
+                            <h6 class="text-muted mb-3">Неуспешных попыток</h6>
+                            {# Выводим переменную failed_attempts крупным красным жирным шрифтом #}
+                            <p class="display-5 text-danger fw-bold mb-0">{{ failed_attempts|default:0 }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {# Третья карточка: общее количество всех попыток отправки по рассылкам пользователя #}
+                <div class="col-md-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body text-center py-4">
+                            <h6 class="text-muted mb-3">Всего отправленных сообщений</h6>
+                            {# Выводим переменную total_attempts крупным синим жирным шрифтом #}
+                            <p class="display-5 text-primary fw-bold mb-0">{{ total_attempts|default:0 }}</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        {% endif %}
+
     </div>
 
 {% endblock %} <!-- Закрываем блок content -->

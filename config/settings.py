@@ -166,3 +166,12 @@ LOGOUT_REDIRECT_URL = "mailing:home"
 
 # Перенаправление для неавторизованного пользователя (гостя)
 LOGIN_URL = 'users:login'  # Здесь указывается name пути из users/urls.py
+
+# Настройки кеширования
+CACHE_ENABLED = True # кеш включен (True)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': 'redis://127.0.0.1:6379',
+    }
+}

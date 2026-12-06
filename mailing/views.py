@@ -1,10 +1,9 @@
 from typing import Any
-from django.forms import ModelForm
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.contrib.auth.models import AnonymousUser
 from django.db.models import QuerySet
+from django.forms import ModelForm
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -25,8 +24,7 @@ from mailing.mixins import (
     OwnerRequiredMixin,
 )
 from mailing.models import Client, Mailing, MailingAttempt, Message
-from mailing.services import send_mailing
-from users.models import User  # Импортируем модель пользователя для точных подсказок типов
+from mailing.services import get_home_statistics, send_mailing
 
 
 # ==============================================================================
@@ -39,7 +37,7 @@ class HomeView(TemplateView):
     модели, а просто отображают HTML-шаблон с набором произвольных данных.
 
     Доступен всем (включая неавторизованных пользователей), но показывает статистику в зависимости от роли:
-    - неавторизованному: нули (или общую статистику — на ваше усмотрение);
+    - неавторизованному: общую статистику;
     - обычному пользователю: статистику только по его рассылкам и клиентам;
     - менеджеру с правами просмотра: общую статистику по всему сервису.
     """
@@ -55,45 +53,63 @@ class HomeView(TemplateView):
         # Получаем стандартный словарь контекста от родительского класса
         context: dict[str, Any] = super().get_context_data(**kwargs)
 
-        # Достаём пользователя из запроса, он может быть либо нашей моделью User, либо гостем AnonymousUser
-        user: User | AnonymousUser = self.request.user
+        # Получаем из services.py (get_home_statistics) закешированную статистику (общую и по попыткам отправки)
+        stats: dict[str, int] = get_home_statistics(self.request.user)
 
-        # Если пользователь не авторизован (AnonymousUser), отдаём нули, чтобы без ошибки при фильтрации по owner=user
-        if not user.is_authenticated:
-            context["total_mailings"] = 0
-            context["active_mailings"] = 0
-            context["unique_clients"] = 0
-            return context
-
-        # Заранее объявляем типы выборок, которые наполним в блоках if / else
-        mailings: QuerySet[Mailing]
-        clients: QuerySet[Client]
-
-        # Проверяем, есть ли у пользователя право менеджера на просмотр всех рассылок
-        if user.has_perm("mailing.can_view_all_mailings"):
-            # Менеджер видит статистику по всем рассылкам в системе
-            mailings = Mailing.objects.all()
-        else:
-            # Обычный пользователь видит статистику только по своим рассылкам
-            mailings = Mailing.objects.filter(owner=user)
-
-        # Аналогично проверяем право на просмотр всех клиентов
-        if user.has_perm("mailing.view_client"):
-            clients = Client.objects.all()
-        else:
-            clients = Client.objects.filter(owner=user)
-
-        # Считаем статистику и записываем в контекст шаблона
-        context["total_mailings"] = mailings.count() # общее количество доступных пользователю рассылок
-        context["active_mailings"] = mailings.filter(status="started").count() # кол-во запущенных доступных рассылок
-        # Считаем уникальных клиентов среди доступных пользователю записей по полю email:
-        # .values("email") — берём только столбец email
-        # .distinct() — убираем повторяющиеся адреса
-        # .count() — считаем итоговое число уникальных записей
-        context["unique_clients"] = clients.values("email").distinct().count()
+        # Добавляем полученную статистику в стандартный словарь контекста от родительского класса
+        context.update(stats)
 
         # Возвращаем наполненный словарь обратно в Django
         return context
+
+
+        # """
+        # Доступен всем (включая неавторизованных пользователей), но показывает статистику в зависимости от роли:
+        #     - неавторизованному: нули;
+        #     - обычному пользователю: статистику только по его рассылкам и клиентам;
+        #     - менеджеру с правами просмотра: общую статистику по всему сервису.
+        # """
+        #
+        # Достаём пользователя из запроса, он может быть либо нашей моделью User, либо гостем AnonymousUser
+        # user: User | AnonymousUser = self.request.user
+        #
+        # # Если пользователь не авторизован (AnonymousUser), отдаём нули, чтобы без ошибки при
+        # фильтрации по owner=user
+        # if not user.is_authenticated:
+        #     context["total_mailings"] = 0
+        #     context["active_mailings"] = 0
+        #     context["unique_clients"] = 0
+        #     return context
+        #
+        # # Заранее объявляем типы выборок, которые наполним в блоках if / else
+        # mailings: QuerySet[Mailing]
+        # clients: QuerySet[Client]
+        #
+        # # Проверяем, есть ли у пользователя право менеджера на просмотр всех рассылок
+        # if user.has_perm("mailing.can_view_all_mailings"):
+        #     # Менеджер видит статистику по всем рассылкам в системе
+        #     mailings = Mailing.objects.all()
+        # else:
+        #     # Обычный пользователь видит статистику только по своим рассылкам
+        #     mailings = Mailing.objects.filter(owner=user)
+        #
+        # # Аналогично проверяем право на просмотр всех клиентов
+        # if user.has_perm("mailing.view_client"):
+        #     clients = Client.objects.all()
+        # else:
+        #     clients = Client.objects.filter(owner=user)
+        #
+        # # Считаем статистику и записываем в контекст шаблона
+        # context["total_mailings"] = mailings.count() # общее количество доступных пользователю рассылок
+        # context["active_mailings"] = mailings.filter(status="started").count() # кол-во запущенных доступных рассылок
+        # # Считаем уникальных клиентов среди доступных пользователю записей по полю email:
+        # # .values("email") — берём только столбец email
+        # # .distinct() — убираем повторяющиеся адреса
+        # # .count() — считаем итоговое число уникальных записей
+        # context["unique_clients"] = clients.values("email").distinct().count()
+        #
+        # # Возвращаем наполненный словарь обратно в Django
+        # return context
 
 
 # ==============================================================================

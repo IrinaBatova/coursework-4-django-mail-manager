@@ -1,10 +1,13 @@
+from typing import Any
+
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import send_mail
 
-from mailing.models import MailingAttempt
+from mailing.models import Client, Mailing, MailingAttempt
 
 
-def send_mailing(mailing):
+def send_mailing(mailing: Mailing) -> tuple[bool, str]:
     """
         Выполняет отправку сообщений по требованию для указанной рассылки (всем её получателям).
 
@@ -41,6 +44,10 @@ def send_mailing(mailing):
     # используя конструктор MailingAttempt(...), который не делает запись в БД сразу, в отличие от
     # MailingAttempt.objects.create(...)).
     attempts = []
+
+    # Проверяем, привязано ли к рассылке сообщение (на случай, если оно было удалено)
+    if mailing.message is None:
+        return False, "Ошибка: к рассылке не привязано сообщение для отправки."
 
     # Цикл отправки писем (send_mail) и обработка ошибок (try ... except)
     for recipient in recipients:
@@ -80,5 +87,47 @@ def send_mailing(mailing):
     if attempts: # если не пустой
         MailingAttempt.objects.bulk_create(attempts)
 
-        return True, f"Рассылка завершена. Обработано писем: {len(attempts)}."
+    return True, f"Рассылка завершена. Обработано писем: {len(attempts)}."
 
+def get_home_statistics(user: Any) -> dict[str, int]:
+    """
+    Возвращает общую статистику и статистику попыток рассылок для главной страницы
+    с низкоуровневым серверным кешированием в Redis, если CACHE_ENABLED = True (на 60 секунд).
+    """
+
+    # Формируем индивидуальный ключ кеша для каждого пользователя (или общий для гостей),
+    # чтобы статистика разных пользователей не смешивалась
+    cache_key: str = f"home_stats_{user.pk if user.is_authenticated else 'anon'}"
+
+    # 1. Если кеш включён в settings.py — пробуем взять готовые цифры из Redis
+    if settings.CACHE_ENABLED:
+        stats: dict[str, int] | None = cache.get(cache_key)
+        if stats is not None:
+            return stats
+
+    # 2. Если кеш выключен ИЛИ в Redis ещё нет записи — считаем статистику напрямую по БД
+    # Гость и менеджер (с правом can_view_all_mailings) видят статистику по всему сервису,
+    # обычный авторизованный пользователь — только по своим рассылкам и клиентам
+    if not user.is_authenticated or user.has_perm("mailing.can_view_all_mailings"):
+        mailings = Mailing.objects.all()
+        clients = Client.objects.all()
+        attempts = MailingAttempt.objects.all()
+    else:
+        mailings = Mailing.objects.filter(owner=user)
+        clients = Client.objects.filter(owner=user)
+        attempts = MailingAttempt.objects.filter(mailing__owner=user)
+
+    stats = {
+        "total_mailings": mailings.count(),
+        "active_mailings": mailings.filter(status="started").count(),
+        "unique_clients": clients.values("email").distinct().count(),
+        "successful_attempts": attempts.filter(status="successfully").count(),
+        "failed_attempts": attempts.filter(status="unsuccessful").count(),
+        "total_attempts": attempts.count(),
+    }
+
+    # 3. Сохраняем результат в Redis на 60 секунд только если кеш включён
+    if settings.CACHE_ENABLED:
+        cache.set(cache_key, stats, 60)
+
+    return stats
