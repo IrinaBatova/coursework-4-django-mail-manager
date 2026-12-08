@@ -9,24 +9,28 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
-
+import os
 from pathlib import Path
+from dotenv import load_dotenv
+from django.contrib.messages import constants as messages
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Загружаем переменные из .env в окружение системы
+load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-w60@p*hhrdtze!d35qg7axdbil930c8m*7%iew%+02s%iik)!)'
+SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = []
-
+# Разрешенные хосты
+ALLOWED_HOSTS: list[str] = []
 
 # Application definition
 
@@ -38,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'mailing',
+    "users",
 ]
 
 MIDDLEWARE = [
@@ -75,8 +80,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT'),
     }
 }
 
@@ -103,13 +112,18 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru-ru'
 
-TIME_ZONE = 'UTC'
+# Локальный часовой пояс
+TIME_ZONE = 'Europe/Moscow'
 
-USE_I18N = True
+# Включает систему интернационализации (от англ. Internationalization — между буквами I и N ровно 18 букв, т.е. I18N)
+USE_I18N = True # отвечает за перевод интерфейса сайта и встроенных элементов Django на разные языки (N: русский)
 
-USE_TZ = True
+# Включаем поддержку часовых поясов (от англ. Use Time Zones)
+USE_TZ = True # При "True" перед сохранением в БД, Django принудительно переводит любое время в UTC (нулевой меридиан),
+              # а при выводе автоматически переводит из UTC в локальный часовой пояс, который указан TIME_ZONE
+              # для получения текущего времени используется только встроенная утилита django.utils.timezone.now()
 
 
 # Static files (CSS, JavaScript, Images)
@@ -117,12 +131,47 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+STATICFILES_DIRS = (BASE_DIR / 'static',)
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.mail.ru',
+            'port': 465,
+            'use_ssl': True,
+            'username': os.getenv('EMAIL_USER'), # Адрес почтового ящика
+            'password': os.getenv('EMAIL_PASSWORD'), # 16-значный ПАРОЛЬ ПРИЛОЖЕНИЯ без пробелов
+        },
+    }
+}
+
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_USER') # Должен совпадать с username выше
+
+MESSAGE_TAGS = {
+    messages.ERROR: "danger",
+}
+
+# Переключение с встроенного (базового) User из django.contrib.auth.models на кастомного User в приложении проекта Users
+AUTH_USER_MODEL = 'users.User'
+
+# Куда перенаправлять пользователя после успешного входа
+LOGIN_REDIRECT_URL = 'mailing:home'
+
+# Куда перенаправлять пользователя после выхода из аккаунта (нажатия кнопки «Выйти»)
+LOGOUT_REDIRECT_URL = "mailing:home"
+
+# Перенаправление для неавторизованного пользователя (гостя)
+LOGIN_URL = 'users:login'  # Здесь указывается name пути из users/urls.py
+
+# Настройки кеширования
+CACHE_ENABLED = True # кеш включен (True)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': 'redis://127.0.0.1:6379',
+    }
 }

@@ -1,0 +1,94 @@
+{# Подключаем базовый каркас страницы (шапка, меню и подвал из base.html). #}
+{# Этот тег всегда должен стоять на самой первой строчке файла #}
+{% extends 'mailing/base.html' %}
+
+{# Задаём заголовок вкладки браузера для этой конкретной страницы #}
+{% block title %}Сообщения — Сервис управления рассылками{% endblock %}
+
+{# Открываем блок content — всё внутри него вставится в основную область base.html #}
+{% block content %}
+
+    {% comment %}
+       Верхняя панель с заголовком слева и кнопкой создания справа:
+       d-flex — выстраивает элементы в одну горизонтальную строку
+       justify-content-between — раздвигает заголовок и кнопку по разным краям
+       align-items-center — выравнивает их по вертикальному центру
+       mb-4 — отступ снизу перед таблицей
+    {% endcomment %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Шаблоны сообщений</h1>
+        {# Ссылка на страницу создания нового письма. #}
+        {# Тег url сам построит адрес по имени маршрута message_create из urls.py #}
+        <a href="{% url 'mailing:message_create' %}" class="btn btn-primary">
+            + Создать сообщение
+        </a>
+    </div>
+
+    {# Класс MessageListView (ListView) автоматически передаёт в шаблон список всех записей #}
+    {# под именем object_list. Проверяем, есть ли в этом списке хотя бы одно письмо #}
+    {% if object_list %}
+
+        {# Белая карточка с лёгкой тенью (shadow-sm) и без серой рамки (border-0) #}
+        <div class="card shadow-sm border-0">
+            {# table-responsive добавляет горизонтальную прокрутку таблицы на узких экранах телефонов #}
+            <div class="table-responsive">
+                {% comment %}
+                   table-hover подсвечивает строку при наведении курсора
+                   align-middle выравнивает текст внутри ячеек по вертикальному центру
+                   mb-0 убирает лишний нижний отступ у таблицы внутри карточки
+                {% endcomment %}
+                <table class="table table-hover align-middle mb-0">
+                    {# Шапка таблицы со светло-серым фоном (table-light) #}
+                    <thead class="table-light">
+                        <tr>
+                            <th>Тема письма</th>
+                            <th>Текст письма</th>
+                            {# text-end прижимает заголовок колонки «Действия» к правому краю #}
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# Запускаем цикл по каждому письму из списка object_list #}
+                        {% for message in object_list %}
+                            <tr>
+                                {# Выводим поле subject (тема письма) полужирным шрифтом (fw-medium) #}
+                                <td class="fw-medium">{{ message.email_subject }}</td>
+
+                                {% comment %}
+                                   Выводим поле body (текст письма) серым цветом (text-muted).
+                                   Фильтр truncatechars:60 обрезает длинный текст до 60 символов и ставит многоточие,
+                                   чтобы таблица не растягивалась на весь экран
+                                {% endcomment %}
+                                <td class="text-muted">{{ message.email_body |truncatechars:60 }}</td>
+
+                                {# Колонка с кнопками действий для конкретного письма #}
+                                <td class="text-end">
+                                    {# Передаём message.pk (уникальный ID записи в базе) в тег url, #}
+                                    {# чтобы сформировать индивидуальную ссылку, например /messages/3/ #}
+                                    <a href="{% url 'mailing:message_detail' message.pk %}" class="btn btn-sm btn-outline-info">
+                                        Просмотр
+                                    {% if message.owner == user %}
+                                        </a>
+                                        <a href="{% url 'mailing:message_update' message.pk %}" class="btn btn-sm btn-outline-secondary">
+                                            Изменить
+                                        </a>
+                                        <a href="{% url 'mailing:message_delete' message.pk %}" class="btn btn-sm btn-outline-danger">
+                                            Удалить
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {% else %}
+        {# Этот блок сработает, если в базе данных пока нет ни одного сообщения #}
+        <div class="alert alert-info">
+            Шаблонов сообщений пока нет. Нажмите «+ Создать сообщение», чтобы добавить первый текст для рассылки.
+        </div>
+    {% endif %}
+
+{% endblock %}

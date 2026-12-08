@@ -1,0 +1,30 @@
+{% extends 'mailing/base.html' %}
+
+{% block title %}Удаление рассылки{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white py-3">
+                    <h2 class="h5 mb-0">Подтверждение удаления</h2>
+                </div>
+
+                <div class="card-body">
+                    <p class="mb-4">
+                        Вы действительно хотите удалить рассылку
+                        <strong>#{{ object.pk }} («{{ object.message.subject }}»)</strong>?
+                    </p>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">Да, удалить</button>
+                            <a href="{% url 'mailing:mailing_list' %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,75 @@
+<!doctype html>
+{% load cache %}
+<html lang="ru">
+<head>
+    {# такие комментарии, в отличие от <!-- ... -->, не попадают в итоговую страницу браузера и не грузят трафик #}
+    {# Кодировка страницы, чтобы кириллица отображалась корректно #}
+    <meta charset="utf-8">
+
+    {# Настройка масштабирования для корректного отображения на телефонах и планшетах #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    {# Блок заголовка вкладки браузера. Дочерние шаблоны смогут его переопределять. #}
+    {# Если дочерний шаблон не задаст свой title, покажется текст по умолчанию #}
+    <title>{% block title %}Сервис управления рассылками{% endblock %}</title>
+
+    {# Подключаем стили Bootstrap 5 по ссылке (CDN), чтобы не скачивать файлы локально #}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+    {% comment %}
+    Классы Bootstrap на body:
+    d-flex flex-column — выстраиваем блоки (меню, контент, подвал) вертикально друг под другом
+    min-vh-100 — минимальная высота страницы равна 100% высоты экрана браузера
+    bg-light — светло-серый фон всей страницы
+    {% endcomment %}
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    {# Тег include вставляет в это место содержимое отдельного файла includes_menu.html #}
+    {% include 'mailing/includes_menu.html' %}
+
+    {# Контейнер для системных всплывающих уведомлений Django (например, «Рассылка отправлена!») #}
+    <div class="container mt-3">
+        {# Проверяем, есть ли сейчас непрочитанные уведомления для пользователя #}
+        {% if messages %}
+            {# Проходим циклом по всем уведомлениям #}
+            {% for message in messages %}
+                {# alert-{{ message.tags }} автоматически покрасит плашку: #}
+                {# success -> зелёный, error/danger -> красный, info -> синий #}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    {# Кнопка-крестик для закрытия уведомления #}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    {% comment %}
+    Основная рабочая область страницы.
+    container — центрирует контент и делает аккуратные отступы по бокам экрана
+    my-4 — отступы сверху и снизу (margin по оси Y)
+    flex-grow-1 — заставляет этот блок растягиваться на всё свободное место, прижимая подвал вниз
+    {% endcomment %}
+    <main class="container my-4 flex-grow-1">
+        {# Главный «слот» для дочерних страниц (home.html, client_list.html и др.). #}
+        {# Всё, что мы напишем внутри этого блока в других файлах, подставится ровно сюда #}
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    {# Кешируем подвал сайта (футер) в Redis на 3600 секунд (1 час), чтобы не собирать его при каждом запросе #}
+    {% cache 3600 footer %}
+        {# Подвал сайта (футер): белый фон, тонкая рамка сверху (border-top), отступ сверху auto #}
+        <footer class="bg-white border-top py-3 mt-auto">
+            <div class="container text-center text-muted small">
+                {# Тег {% now "Y" %} автоматически выводит текущий год (например, 2026) #}
+                &copy; {% now "Y" %} Сервис управления рассылками
+            </div>
+        </footer>
+    {% endcache %}
+
+    {# Подключаем JavaScript-скрипты Bootstrap 5 (нужны для работы кнопки-бургера в меню и закрытия уведомлений) #}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
